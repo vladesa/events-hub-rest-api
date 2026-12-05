@@ -1,0 +1,69 @@
+using Application.Common.Interfaces.Queries;
+using Application.Common.Interfaces.Repositories;
+using Domain.Events;
+using LanguageExt;
+using Microsoft.EntityFrameworkCore;
+
+namespace Infrastructure.Persistence.Repositories;
+
+public class EventRepository(ApplicationDbContext context)
+    : IEventRepository, IEventQueries
+{
+    public async Task<IReadOnlyList<Event>> GetAllAsync(CancellationToken cancellationToken)
+    {
+        return await context.Events
+            .AsNoTracking()
+            .Include(x => x.Categories)
+                .ThenInclude(x => x.Category)
+            .Include(x => x.Images)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<Event> AddAsync(Event entity, CancellationToken cancellationToken)
+    {
+        await context.Events.AddAsync(entity, cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+        return entity;
+    }
+
+    public async Task<Event> UpdateAsync(Event entity, CancellationToken cancellationToken)
+    {
+        context.Events.Update(entity);
+        await context.SaveChangesAsync(cancellationToken);
+        return entity;
+    }
+
+    public async Task<Event> DeleteAsync(Event entity, CancellationToken cancellationToken)
+    {
+        context.Events.Remove(entity);
+        await context.SaveChangesAsync(cancellationToken);
+        return entity;
+    }
+
+    public async Task<Option<Event>> GetByIdAsync(EventId id, CancellationToken cancellationToken)
+    {
+        var entity = await context.Events
+            .Include(x => x.Categories)
+                .ThenInclude(x => x.Category)
+            .Include(x => x.Images)
+            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+        return entity ?? Option<Event>.None;
+    }
+
+    public async Task<Option<Event>> GetByTitleAsync(string title, CancellationToken cancellationToken)
+    {
+        var entity = await context.Events
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Title == title, cancellationToken);
+
+        return entity ?? Option<Event>.None;
+    }
+
+    public async Task<EventImage> AddImageAsync(EventImage image, CancellationToken cancellationToken)
+    {
+        await context.EventImages.AddAsync(image, cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+        return image;
+    }
+}
