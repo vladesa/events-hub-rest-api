@@ -18,5 +18,10 @@ public class Category
     }
 
     public static Category New(CategoryId id, string name)
-        => new(id, name, DateTime.UtcNow);
+        => new(id, name.Trim(), DateTime.UtcNow);
+
+    public void UpdateName(string name)
+    {
+        Name = name.Trim();
+    }
 }

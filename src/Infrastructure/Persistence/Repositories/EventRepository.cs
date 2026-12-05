@@ -53,9 +53,10 @@ public class EventRepository(ApplicationDbContext context)
 
     public async Task<Option<Event>> GetByTitleAsync(string title, CancellationToken cancellationToken)
     {
+        var normalized = title.Trim().ToLower();
         var entity = await context.Events
             .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Title == title, cancellationToken);
+            .FirstOrDefaultAsync(x => x.Title.ToLower() == normalized, cancellationToken);
 
         return entity ?? Option<Event>.None;
     }
