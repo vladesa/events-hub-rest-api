@@ -3,6 +3,8 @@ using Api.Modules.Errors;
 using Application.Common.Interfaces.Queries;
 using Application.Common.Interfaces.Repositories;
 using Application.Events.Commands;
+using Domain.Categories;
+using Domain.Events;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using DomainEventId = Domain.Events.EventId;
@@ -17,10 +19,33 @@ public class EventsController(
     IEventRepository eventRepository) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<EventDto>>> GetAll(CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<EventDto>>> GetAll(
+        [FromQuery] string? search,
+        [FromQuery] Guid? categoryId,
+        [FromQuery] string? city,
+        [FromQuery] EventStatus? status,
+        CancellationToken cancellationToken)
     {
-        var entities = await eventQueries.GetAllAsync(cancellationToken);
+        var entities = await eventQueries.SearchAsync(
+            search,
+            categoryId.HasValue ? new CategoryId(categoryId.Value) : null,
+            city,
+            status,
+            cancellationToken);
+
         return Ok(entities.Select(EventDto.FromDomainModel).ToList());
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<EventDto>> GetById(
+        [FromRoute] Guid id,
+        CancellationToken cancellationToken)
+    {
+        var entity = await eventQueries.GetByIdAsync(new DomainEventId(id), cancellationToken);
+
+        return entity.Match<ActionResult<EventDto>>(
+            ev => Ok(EventDto.FromDomainModel(ev)),
+            () => NotFound());
     }
 
     [HttpPost]
@@ -39,7 +64,7 @@ public class EventsController(
         var result = await sender.Send(input, cancellationToken);
 
         return result.Match<ActionResult<EventDto>>(
-            ev => CreatedAtAction(nameof(GetAll), new { id = ev.Id.Value }, EventDto.FromDomainModel(ev)),
+            ev => CreatedAtAction(nameof(GetById), new { id = ev.Id.Value }, EventDto.FromDomainModel(ev)),
             e => e.ToObjectResult());
     }
 

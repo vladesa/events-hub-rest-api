@@ -1,5 +1,6 @@
 using Application.Common.Interfaces.Queries;
 using Application.Common.Interfaces.Repositories;
+using Domain.Categories;
 using Domain.Events;
 using LanguageExt;
 using Microsoft.EntityFrameworkCore;
@@ -16,6 +17,51 @@ public class EventRepository(ApplicationDbContext context)
             .Include(x => x.Categories)
                 .ThenInclude(x => x.Category)
             .Include(x => x.Images)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Event>> SearchAsync(
+        string? search,
+        CategoryId? categoryId,
+        string? city,
+        EventStatus? status,
+        CancellationToken cancellationToken)
+    {
+        var query = context.Events
+            .AsNoTracking()
+            .Include(x => x.Categories)
+                .ThenInclude(c => c.Category)
+            .Include(x => x.Images)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var normalizedSearch = search.Trim().ToLower();
+            query = query.Where(x =>
+                x.Title.ToLower().Contains(normalizedSearch) ||
+                x.Description.ToLower().Contains(normalizedSearch));
+        }
+
+        if (categoryId is not null)
+        {
+            query = query.Where(x => x.Categories.Any(c => c.CategoryId == categoryId));
+        }
+
+        if (!string.IsNullOrWhiteSpace(city))
+        {
+            var normalizedCity = city.Trim().ToLower();
+            query = query.Where(x =>
+                x.Details.City != null &&
+                x.Details.City.ToLower().Contains(normalizedCity));
+        }
+
+        if (status is not null)
+        {
+            query = query.Where(x => x.Status == status.Value);
+        }
+
+        return await query
+            .OrderByDescending(x => x.CreatedAt)
             .ToListAsync(cancellationToken);
     }
 
@@ -67,6 +113,7 @@ public class EventRepository(ApplicationDbContext context)
         await context.SaveChangesAsync(cancellationToken);
         return image;
     }
+
     public async Task<Option<Event>> GetByIdWithHistoryAsync(EventId id, CancellationToken cancellationToken)
     {
         var entity = await context.Events
