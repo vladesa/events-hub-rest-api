@@ -9,10 +9,18 @@ public record EventDetailsDto(
     int? AgeLimit)
 {
     public static EventDetailsDto FromDomainModel(EventDetails details)
-        => new(details.Venue, details.City, details.TicketPrice, details.AgeLimit);
+        => new(
+            details.Venue,
+            details.City,
+            details.TicketPrice,
+            details.AgeLimit);
 
     public EventDetails ToDomainModel()
-        => new(Venue, City, TicketPrice, AgeLimit);
+        => new(
+            Venue,
+            City,
+            TicketPrice,
+            AgeLimit);
 }
 
 public record EventImageDto(
@@ -21,13 +29,35 @@ public record EventImageDto(
     string Path)
 {
     public static EventImageDto FromDomainModel(EventImage image)
-        => new(image.Id.Value, image.OriginalName, image.GetStoragePath());
+        => new(
+            image.Id.Value,
+            image.OriginalName,
+            $"{image.EventId.Value}/{image.Id.Value}{System.IO.Path.GetExtension(image.OriginalName)}");
+}
+
+public record EventStatusHistoryDto(
+    Guid Id,
+    Guid EventId,
+    string OldStatus,
+    string NewStatus,
+    string? Reason,
+    DateTime ChangedAt)
+{
+    public static EventStatusHistoryDto FromDomainModel(EventStatusHistory history)
+        => new(
+            history.Id.Value,
+            history.EventId.Value,
+            history.OldStatus.ToString(),
+            history.NewStatus.ToString(),
+            history.Reason,
+            history.ChangedAt);
 }
 
 public record EventDto(
     Guid Id,
     string Title,
     string Description,
+    string Status,
     DateTime CreatedAt,
     DateTime? UpdatedAt,
     EventDetailsDto Details,
@@ -39,12 +69,13 @@ public record EventDto(
             entity.Id.Value,
             entity.Title,
             entity.Description,
+            entity.Status.ToString(),
             entity.CreatedAt,
             entity.UpdatedAt,
             EventDetailsDto.FromDomainModel(entity.Details),
             entity.Categories
-                .Where(ec => ec.Category != null)
-                .Select(ec => CategoryDto.FromDomainModel(ec.Category!))
+                .Where(c => c.Category is not null)
+                .Select(c => CategoryDto.FromDomainModel(c.Category!))
                 .ToList(),
             entity.Images
                 .Select(EventImageDto.FromDomainModel)
@@ -63,3 +94,7 @@ public record UpdateEventDto(
     string Description,
     IReadOnlyList<Guid> CategoryIds,
     EventDetailsDto? Details);
+
+public record ChangeEventStatusDto(
+    EventStatus NewStatus,
+    string? Reason);

@@ -64,6 +64,12 @@ namespace Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("description");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("status");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -128,6 +134,46 @@ namespace Infrastructure.Persistence.Migrations
                     b.ToTable("event_images", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Events.EventStatusHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<string>("NewStatus")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("new_status");
+
+                    b.Property<string>("OldStatus")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("old_status");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.HasKey("Id")
+                        .HasName("pk_event_status_histories");
+
+                    b.HasIndex("EventId")
+                        .HasDatabaseName("ix_event_status_histories_event_id");
+
+                    b.ToTable("event_status_histories", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Events.Event", b =>
                 {
                     b.OwnsOne("Domain.Events.EventDetails", "Details", b1 =>
@@ -190,6 +236,18 @@ namespace Infrastructure.Persistence.Migrations
                     b.Navigation("Event");
                 });
 
+            modelBuilder.Entity("Domain.Events.EventStatusHistory", b =>
+                {
+                    b.HasOne("Domain.Events.Event", "Event")
+                        .WithMany("StatusHistory")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_event_status_histories_events_event_id");
+
+                    b.Navigation("Event");
+                });
+
             modelBuilder.Entity("Domain.Categories.Category", b =>
                 {
                     b.Navigation("Events");
@@ -200,6 +258,8 @@ namespace Infrastructure.Persistence.Migrations
                     b.Navigation("Categories");
 
                     b.Navigation("Images");
+
+                    b.Navigation("StatusHistory");
                 });
 #pragma warning restore 612, 618
         }

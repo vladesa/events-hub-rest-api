@@ -1,31 +1,43 @@
+using Domain.Categories;
+
 namespace Domain.Events;
 
 public class Event
 {
-    public EventId Id { get; private set; } = null!;
-    public string Title { get; private set; } = null!;
-    public string Description { get; private set; } = null!;
+    public EventId Id { get; private set; }
+    public string Title { get; private set; }
+    public string Description { get; private set; }
+    public EventStatus Status { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
+
     public EventDetails Details { get; private set; } = null!;
 
     public ICollection<EventCategory> Categories { get; private set; } = [];
     public ICollection<EventImage> Images { get; private set; } = [];
+    public ICollection<EventStatusHistory> StatusHistory { get; private set; } = [];
 
-    
-    private Event() { }
+    private Event()
+    {
+        Title = string.Empty;
+        Description = string.Empty;
+    }
 
     private Event(
         EventId id,
         string title,
         string description,
+        EventStatus status,
         DateTime createdAt,
+        DateTime? updatedAt,
         EventDetails details)
     {
         Id = id;
         Title = title;
         Description = description;
+        Status = status;
         CreatedAt = createdAt;
+        UpdatedAt = updatedAt;
         Details = details;
     }
 
@@ -33,14 +45,57 @@ public class Event
         EventId id,
         string title,
         string description,
-        EventDetails? details = null)
-        => new(id, title, description, DateTime.UtcNow, details ?? EventDetails.Empty());
+        EventDetails details)
+        => new(
+            id,
+            title.Trim(),
+            description.Trim(),
+            EventStatus.Draft,
+            DateTime.UtcNow,
+            null,
+            details);
 
-    public void UpdateDetails(string title, string description, EventDetails? details)
+    public void Update(
+        string title,
+        string description,
+        EventDetails details)
     {
-        Title = title;
-        Description = description;
-        Details = details ?? EventDetails.Empty();
+        Title = title.Trim();
+        Description = description.Trim();
+        Details = details;
         UpdatedAt = DateTime.UtcNow;
+    }
+
+    public void UpdateDetails(EventDetails details)
+    {
+        Details = details;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    public void UpdateDetails(string? venue, string? city, EventDetails details, int? ageLimit = null)
+    {
+        Details = new EventDetails(
+            venue ?? details.Venue,
+            city ?? details.City,
+            details.TicketPrice,
+            ageLimit ?? details.AgeLimit);
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    public EventStatusHistory ChangeStatus(EventStatus newStatus, string? reason = null)
+    {
+        var previousStatus = Status;
+        Status = newStatus;
+        UpdatedAt = DateTime.UtcNow;
+
+        var historyEntry = EventStatusHistory.New(
+            EventStatusHistoryId.New(),
+            Id,
+            previousStatus,
+            newStatus,
+            reason);
+
+        StatusHistory.Add(historyEntry);
+        return historyEntry;
     }
 }

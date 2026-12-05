@@ -34,5 +34,9 @@ public class EventConfiguration : IEntityTypeConfiguration<Event>
         {
             detailsBuilder.ToJson("details");
         });
+        builder.Property(x => x.Status)
+            .HasConversion<string>()
+            .HasMaxLength(50)
+            .IsRequired();
     }
 }

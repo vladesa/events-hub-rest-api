@@ -1,9 +1,11 @@
 using Api.Dtos;
 using Api.Modules.Errors;
 using Application.Common.Interfaces.Queries;
+using Application.Common.Interfaces.Repositories;
 using Application.Events.Commands;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using DomainEventId = Domain.Events.EventId;
 
 namespace Api.Controllers;
 
@@ -11,7 +13,8 @@ namespace Api.Controllers;
 [Route("events")]
 public class EventsController(
     ISender sender,
-    IEventQueries eventQueries) : ControllerBase
+    IEventQueries eventQueries,
+    IEventRepository eventRepository) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<EventDto>>> GetAll(CancellationToken cancellationToken)
@@ -36,8 +39,8 @@ public class EventsController(
         var result = await sender.Send(input, cancellationToken);
 
         return result.Match<ActionResult<EventDto>>(
-            e => StatusCode(StatusCodes.Status201Created, EventDto.FromDomainModel(e)),
-            err => err.ToObjectResult());
+            ev => CreatedAtAction(nameof(GetAll), new { id = ev.Id.Value }, EventDto.FromDomainModel(ev)),
+            e => e.ToObjectResult());
     }
 
     [HttpPut]
@@ -57,8 +60,8 @@ public class EventsController(
         var result = await sender.Send(input, cancellationToken);
 
         return result.Match<ActionResult<EventDto>>(
-            e => Ok(EventDto.FromDomainModel(e)),
-            err => err.ToObjectResult());
+            ev => Ok(EventDto.FromDomainModel(ev)),
+            e => e.ToObjectResult());
     }
 
     [HttpDelete("{id:guid}")]
@@ -71,34 +74,68 @@ public class EventsController(
 
         return result.Match<ActionResult>(
             _ => NoContent(),
-            err => err.ToObjectResult());
+            e => e.ToObjectResult());
     }
 
     [HttpPost("{id:guid}/images")]
     public async Task<ActionResult<EventImageDto>> UploadImage(
         [FromRoute] Guid id,
-        IFormFile? file,
+        IFormFile file,
         CancellationToken cancellationToken)
     {
         if (file is null || file.Length == 0)
         {
-            ModelState.AddModelError(nameof(file), "File is required.");
+            ModelState.AddModelError(nameof(file), "File must not be empty.");
             return ValidationProblem(ModelState);
         }
 
-        await using var stream = file.OpenReadStream();
+        var memoryStream = new MemoryStream();
+        await file.CopyToAsync(memoryStream, cancellationToken);
+        memoryStream.Position = 0;
 
         var input = new UploadEventImageCommand
         {
             EventId = id,
             OriginalName = file.FileName,
-            FileStream = stream
+            FileStream = memoryStream
         };
 
         var result = await sender.Send(input, cancellationToken);
 
         return result.Match<ActionResult<EventImageDto>>(
-            img => StatusCode(StatusCodes.Status201Created, EventImageDto.FromDomainModel(img)),
-            err => err.ToObjectResult());
+            img => Created(string.Empty, EventImageDto.FromDomainModel(img)),
+            e => e.ToObjectResult());
+    }
+
+    [HttpPatch("{id:guid}/status")]
+    public async Task<ActionResult<EventDto>> ChangeStatus(
+        [FromRoute] Guid id,
+        [FromBody] ChangeEventStatusDto request,
+        CancellationToken cancellationToken)
+    {
+        var input = new ChangeEventStatusCommand
+        {
+            EventId = id,
+            NewStatus = request.NewStatus,
+            Reason = request.Reason
+        };
+
+        var result = await sender.Send(input, cancellationToken);
+
+        return result.Match<ActionResult<EventDto>>(
+            ev => Ok(EventDto.FromDomainModel(ev)),
+            e => e.ToObjectResult());
+    }
+
+    [HttpGet("{id:guid}/status-history")]
+    public async Task<ActionResult<IReadOnlyList<EventStatusHistoryDto>>> GetStatusHistory(
+        [FromRoute] Guid id,
+        CancellationToken cancellationToken)
+    {
+        var entity = await eventRepository.GetByIdWithHistoryAsync(new DomainEventId(id), cancellationToken);
+
+        return entity.Match<ActionResult<IReadOnlyList<EventStatusHistoryDto>>>(
+            ev => Ok(ev.StatusHistory.Select(EventStatusHistoryDto.FromDomainModel).ToList()),
+            () => NotFound());
     }
 }

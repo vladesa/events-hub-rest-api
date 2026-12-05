@@ -34,4 +34,5 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         var transaction = await Database.BeginTransactionAsync(cancellationToken);
         return transaction.GetDbTransaction();
     }
+    public DbSet<EventStatusHistory> EventStatusHistories => Set<EventStatusHistory>();
 }

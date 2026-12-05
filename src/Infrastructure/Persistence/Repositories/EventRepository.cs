@@ -67,4 +67,22 @@ public class EventRepository(ApplicationDbContext context)
         await context.SaveChangesAsync(cancellationToken);
         return image;
     }
+    public async Task<Option<Event>> GetByIdWithHistoryAsync(EventId id, CancellationToken cancellationToken)
+    {
+        var entity = await context.Events
+            .AsNoTracking()
+            .Include(x => x.StatusHistory.OrderByDescending(h => h.ChangedAt))
+            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+        return entity ?? Option<Event>.None;
+    }
+
+    public async Task<EventStatusHistory> AddStatusHistoryAsync(
+        EventStatusHistory history,
+        CancellationToken cancellationToken)
+    {
+        await context.EventStatusHistories.AddAsync(history, cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+        return history;
+    }
 }
