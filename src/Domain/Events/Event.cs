@@ -82,8 +82,29 @@ public class Event
         UpdatedAt = DateTime.UtcNow;
     }
 
+    public bool CanTransitionTo(EventStatus newStatus)
+    {
+        if (Status == newStatus)
+        {
+            return false;
+        }
+
+        if (Status is EventStatus.Cancelled or EventStatus.Completed && newStatus == EventStatus.Draft)
+        {
+            return false;
+        }
+
+        return true;
+    }
+
     public EventStatusHistory ChangeStatus(EventStatus newStatus, string? reason = null)
     {
+        if (!CanTransitionTo(newStatus))
+        {
+            throw new InvalidOperationException(
+                $"Cannot transition event status from '{Status}' to '{newStatus}'.");
+        }
+
         var previousStatus = Status;
         Status = newStatus;
         UpdatedAt = DateTime.UtcNow;
