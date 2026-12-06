@@ -41,6 +41,12 @@ public class EventsController(
         [FromRoute] Guid id,
         CancellationToken cancellationToken)
     {
+        if (id == Guid.Empty)
+        {
+            ModelState.AddModelError(nameof(id), "Id must not be empty.");
+            return ValidationProblem(ModelState);
+        }
+
         var entity = await eventQueries.GetByIdAsync(new DomainEventId(id), cancellationToken);
 
         return entity.Match<ActionResult<EventDto>>(
@@ -94,6 +100,12 @@ public class EventsController(
         [FromRoute] Guid id,
         CancellationToken cancellationToken)
     {
+        if (id == Guid.Empty)
+        {
+            ModelState.AddModelError(nameof(id), "Id must not be empty.");
+            return ValidationProblem(ModelState);
+        }
+
         var input = new DeleteEventCommand { EventId = id };
         var result = await sender.Send(input, cancellationToken);
 
@@ -108,6 +120,12 @@ public class EventsController(
         IFormFile file,
         CancellationToken cancellationToken)
     {
+        if (id == Guid.Empty)
+        {
+            ModelState.AddModelError(nameof(id), "Id must not be empty.");
+            return ValidationProblem(ModelState);
+        }
+
         if (file is null || file.Length == 0)
         {
             ModelState.AddModelError(nameof(file), "File must not be empty.");
@@ -138,6 +156,12 @@ public class EventsController(
         [FromBody] ChangeEventStatusDto request,
         CancellationToken cancellationToken)
     {
+        if (id == Guid.Empty)
+        {
+            ModelState.AddModelError(nameof(id), "Id must not be empty.");
+            return ValidationProblem(ModelState);
+        }
+
         var input = new ChangeEventStatusCommand
         {
             EventId = id,
@@ -157,6 +181,12 @@ public class EventsController(
         [FromRoute] Guid id,
         CancellationToken cancellationToken)
     {
+        if (id == Guid.Empty)
+        {
+            ModelState.AddModelError(nameof(id), "Id must not be empty.");
+            return ValidationProblem(ModelState);
+        }
+
         var entity = await eventRepository.GetByIdWithHistoryAsync(new DomainEventId(id), cancellationToken);
 
         return entity.Match<ActionResult<IReadOnlyList<EventStatusHistoryDto>>>(
