@@ -1,4 +1,5 @@
-﻿using FluentValidation;
+﻿using Domain.Events;
+using FluentValidation;
 
 namespace Application.Events.Commands;
 
@@ -14,5 +15,10 @@ public class ChangeEventStatusCommandValidator : AbstractValidator<ChangeEventSt
 
         RuleFor(x => x.Reason)
             .MaximumLength(500);
+
+        RuleFor(x => x.Reason)
+            .NotEmpty()
+            .WithMessage("Reason is required when cancelling an event.")
+            .When(x => x.NewStatus == EventStatus.Cancelled);
     }
 }
