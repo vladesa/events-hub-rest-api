@@ -356,7 +356,7 @@ public class EventsControllerTests(IntegrationTestWebFactory factory)
     [Fact]
     public async Task ShouldFilterEventsByStatus()
     {
-        // Arrange: переводимо _mainEvent у Published
+        // Arrange: 
         await Client.PatchAsJsonAsync(
             $"events/{_mainEvent.Id.Value}/status",
             new ChangeEventStatusDto(EventStatus.Published, "Go live"));
