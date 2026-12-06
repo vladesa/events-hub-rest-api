@@ -13,6 +13,7 @@ public static class EventErrorFactory
             {
                 EventAlreadyExistsException => StatusCodes.Status409Conflict,
                 EventNotFoundException or EventCategoriesNotFoundException => StatusCodes.Status404NotFound,
+                InvalidEventStatusTransitionException => StatusCodes.Status400BadRequest,
                 UnhandledEventException => StatusCodes.Status500InternalServerError,
                 _ => throw new NotImplementedException("Event error handler not implemented")
             }

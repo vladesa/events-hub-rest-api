@@ -26,5 +26,13 @@ public class EventCategoriesNotFoundException(EventId eventId, IReadOnlyList<Cat
     public IReadOnlyList<CategoryId> MissingCategoryIds { get; } = missingCategoryIds;
 }
 
+public class InvalidEventStatusTransitionException(
+    EventId eventId,
+    EventStatus currentStatus,
+    EventStatus targetStatus)
+    : EventException(
+        eventId,
+        $"Cannot change status of event '{eventId.Value}' from '{currentStatus}' to '{targetStatus}'.");
+
 public class UnhandledEventException(EventId eventId, Exception innerException)
     : EventException(eventId, "Unexpected error occurred while processing event.", innerException);
