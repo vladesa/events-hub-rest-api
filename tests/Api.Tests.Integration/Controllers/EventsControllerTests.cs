@@ -54,6 +54,31 @@ public class EventsControllerTests(IntegrationTestWebFactory factory)
     }
 
     [Fact]
+    public async Task ShouldGetEventById()
+    {
+        // Act
+        var response = await Client.GetAsync($"events/{_mainEvent.Id.Value}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var dto = await response.Content.ReadFromJsonAsync<EventDto>();
+        dto.Should().NotBeNull();
+        dto!.Id.Should().Be(_mainEvent.Id.Value);
+        dto.Title.Should().Be(_mainEvent.Title);
+        dto.Status.Should().Be(nameof(EventStatus.Draft));
+    }
+
+    [Fact]
+    public async Task ShouldReturnNotFoundWhenEventByIdDoesNotExist()
+    {
+        // Act
+        var response = await Client.GetAsync($"events/{Guid.NewGuid()}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task ShouldCreateEventWithCategoriesDetailsAndSendNotification()
     {
         // Arrange
@@ -219,5 +244,56 @@ public class EventsControllerTests(IntegrationTestWebFactory factory)
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == new EventImageId(dto.Id));
         dbImage.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task ShouldChangeEventStatusAndRecordHistory()
+    {
+        // Arrange
+        var request = new ChangeEventStatusDto(EventStatus.Published, "Approved by moderator");
+
+        // Act
+        var patchResponse = await Client.PatchAsJsonAsync($"events/{_mainEvent.Id.Value}/status", request);
+
+        // Assert
+        patchResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var updatedDto = await patchResponse.Content.ReadFromJsonAsync<EventDto>();
+        updatedDto.Should().NotBeNull();
+        updatedDto!.Status.Should().Be(nameof(EventStatus.Published));
+
+        var historyResponse = await Client.GetAsync($"events/{_mainEvent.Id.Value}/status-history");
+        historyResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var history = await historyResponse.Content.ReadFromJsonAsync<List<EventStatusHistoryDto>>();
+        history.Should().NotBeNull();
+        history.Should().ContainSingle();
+        history![0].OldStatus.Should().Be(nameof(EventStatus.Draft));
+        history[0].NewStatus.Should().Be(nameof(EventStatus.Published));
+        history[0].Reason.Should().Be("Approved by moderator");
+    }
+
+    [Fact]
+    public async Task ShouldReturnBadRequestWhenStatusTransitionIsInvalid()
+    {
+        // Arrange
+        var request = new ChangeEventStatusDto(EventStatus.Draft, "No-op transition");
+
+        // Act
+        var response = await Client.PatchAsJsonAsync($"events/{_mainEvent.Id.Value}/status", request);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task ShouldReturnNotFoundWhenChangingStatusOfUnknownEvent()
+    {
+        // Arrange
+        var request = new ChangeEventStatusDto(EventStatus.Published, "Publish missing event");
+
+        // Act
+        var response = await Client.PatchAsJsonAsync($"events/{Guid.NewGuid()}/status", request);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 }
