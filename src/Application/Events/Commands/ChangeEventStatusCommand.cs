@@ -35,6 +35,11 @@ public class ChangeEventStatusCommandHandler(
         string? reason,
         CancellationToken cancellationToken)
     {
+        if (!entity.CanTransitionTo(newStatus))
+        {
+            return new InvalidEventStatusTransitionException(entity.Id, entity.Status, newStatus);
+        }
+
         try
         {
             var historyEntry = entity.ChangeStatus(newStatus, reason);
