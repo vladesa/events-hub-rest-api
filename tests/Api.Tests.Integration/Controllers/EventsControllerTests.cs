@@ -296,4 +296,80 @@ public class EventsControllerTests(IntegrationTestWebFactory factory)
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
+    [Fact]
+    public async Task ShouldFilterEventsBySearchTerm()
+    {
+        // Arrange
+        var anotherEvent = Event.New(
+            EventId.New(),
+            "Lviv Jazz Weekend",
+            "Acoustic jazz festival in Lviv.",
+            new EventDetails("Opera Square", "Lviv", 600m, 12));
+        await Context.Events.AddAsync(anotherEvent);
+        await SaveChangesAsync();
+
+        // Act
+        var response = await Client.GetAsync("events?search=Jazz");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var events = await response.Content.ReadFromJsonAsync<List<EventDto>>();
+        events.Should().NotBeNull();
+        events.Should().ContainSingle(e => e.Id == anotherEvent.Id.Value);
+    }
+
+    [Fact]
+    public async Task ShouldFilterEventsByCity()
+    {
+        // Arrange
+        var rivneEvent = Event.New(
+            EventId.New(),
+            "Rivne Tech Meetup",
+            "Software engineering talks.",
+            new EventDetails("IT Hub", "Rivne", 0m, 16));
+        await Context.Events.AddAsync(rivneEvent);
+        await SaveChangesAsync();
+
+        // Act
+        var response = await Client.GetAsync("events?city=Rivne");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var events = await response.Content.ReadFromJsonAsync<List<EventDto>>();
+        events.Should().NotBeNull();
+        events.Should().ContainSingle(e => e.Id == rivneEvent.Id.Value);
+    }
+
+    [Fact]
+    public async Task ShouldFilterEventsByCategoryId()
+    {
+        // Act
+        var response = await Client.GetAsync($"events?categoryId={_secondaryCategory.Id.Value}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var events = await response.Content.ReadFromJsonAsync<List<EventDto>>();
+        events.Should().NotBeNull();
+        events.Should().ContainSingle(e => e.Id == _mainEvent.Id.Value);
+    }
+
+    [Fact]
+    public async Task ShouldFilterEventsByStatus()
+    {
+        // Arrange: переводимо _mainEvent у Published
+        await Client.PatchAsJsonAsync(
+            $"events/{_mainEvent.Id.Value}/status",
+            new ChangeEventStatusDto(EventStatus.Published, "Go live"));
+
+        // Act
+        var publishedResponse = await Client.GetAsync($"events?status={EventStatus.Published}");
+        var draftResponse = await Client.GetAsync($"events?status={EventStatus.Draft}");
+
+        // Assert
+        var publishedEvents = await publishedResponse.Content.ReadFromJsonAsync<List<EventDto>>();
+        var draftEvents = await draftResponse.Content.ReadFromJsonAsync<List<EventDto>>();
+
+        publishedEvents.Should().ContainSingle(e => e.Id == _mainEvent.Id.Value);
+        draftEvents.Should().BeEmpty();
+    }
 }
