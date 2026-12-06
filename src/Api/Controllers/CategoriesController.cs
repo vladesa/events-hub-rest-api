@@ -15,9 +15,11 @@ public class CategoriesController(
     ICategoryQueries categoryQueries) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<CategoryDto>>> GetAll(CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<CategoryDto>>> GetAll(
+        [FromQuery] string? search,
+        CancellationToken cancellationToken)
     {
-        var entities = await categoryQueries.GetAllAsync(cancellationToken);
+        var entities = await categoryQueries.SearchAsync(search, cancellationToken);
         return Ok(entities.Select(CategoryDto.FromDomainModel).ToList());
     }
 
