@@ -10,11 +10,13 @@ namespace Api.Controllers;
 
 [ApiController]
 [Route("categories")]
+[Produces("application/json")]
 public class CategoriesController(
     ISender sender,
     ICategoryQueries categoryQueries) : ControllerBase
 {
     [HttpGet]
+    [ProducesResponseType(typeof(IReadOnlyList<CategoryDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<CategoryDto>>> GetAll(
         [FromQuery] string? search,
         CancellationToken cancellationToken)
@@ -24,6 +26,9 @@ public class CategoriesController(
     }
 
     [HttpGet("{id:guid}")]
+    [ProducesResponseType(typeof(CategoryDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CategoryDto>> GetById(
         [FromRoute] Guid id,
         CancellationToken cancellationToken)
@@ -42,6 +47,9 @@ public class CategoriesController(
     }
 
     [HttpPost]
+    [ProducesResponseType(typeof(CategoryDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<CategoryDto>> Create(
         [FromBody] CreateCategoryDto request,
         CancellationToken cancellationToken)
@@ -55,6 +63,10 @@ public class CategoriesController(
     }
 
     [HttpPut]
+    [ProducesResponseType(typeof(CategoryDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<CategoryDto>> Update(
         [FromBody] UpdateCategoryDto request,
         CancellationToken cancellationToken)
@@ -73,6 +85,8 @@ public class CategoriesController(
     }
 
     [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult> Delete(
         [FromRoute] Guid id,
         CancellationToken cancellationToken)
