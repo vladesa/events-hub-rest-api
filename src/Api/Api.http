@@ -1,6 +1,83 @@
-@Api_HostAddress = http://localhost:5091
+@Api_HostAddress = http://localhost:5000
 
-GET {{Api_HostAddress}}/weatherforecast/
+### Get all categories
+GET {{Api_HostAddress}}/categories
 Accept: application/json
 
-###
+### Search categories by name
+GET {{Api_HostAddress}}/categories?search=Concert
+Accept: application/json
+
+### Create a new category
+# @name createCategory
+POST {{Api_HostAddress}}/categories
+Content-Type: application/json
+
+{
+  "name": "Stand-up Comedy"
+}
+
+### Get category by ID
+@categoryId = {{createCategory.response.body.id}}
+GET {{Api_HostAddress}}/categories/{{categoryId}}
+Accept: application/json
+
+### Update category
+PUT {{Api_HostAddress}}/categories
+Content-Type: application/json
+
+{
+  "id": "{{categoryId}}",
+  "name": "Stand-up & Improv"
+}
+
+### Get all events
+GET {{Api_HostAddress}}/events
+Accept: application/json
+
+### Filter events by search, city, and status
+GET {{Api_HostAddress}}/events?search=Fest&city=Kyiv&status=Draft
+Accept: application/json
+
+### Create a new event
+# @name createEvent
+POST {{Api_HostAddress}}/events
+Content-Type: application/json
+
+{
+  "title": "Ostroh Academic Jazz Evening",
+  "description": "Live acoustic jazz performance for students and guests.",
+  "categoryIds": [
+    "{{categoryId}}"
+  ],
+  "details": {
+    "venue": "Cultural Center",
+    "city": "Ostroh",
+    "ticketPrice": 250.00,
+    "ageLimit": 16
+  }
+}
+
+### Get event by ID
+@eventId = {{createEvent.response.body.id}}
+GET {{Api_HostAddress}}/events/{{eventId}}
+Accept: application/json
+
+### Publish event (change status Draft -> Published)
+PATCH {{Api_HostAddress}}/events/{{eventId}}/status
+Content-Type: application/json
+
+{
+  "newStatus": 1,
+  "reason": "Verified event details and schedule"
+}
+
+### Get event status audit history
+GET {{Api_HostAddress}}/events/{{eventId}}/status-history
+Accept: application/json
+
+### Delete event
+DELETE {{Api_HostAddress}}/events/{{eventId}}
+
+### Delete category
+DELETE {{Api_HostAddress}}/categories/{{categoryId}}
