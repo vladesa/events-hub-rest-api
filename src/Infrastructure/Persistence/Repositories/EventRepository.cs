@@ -74,7 +74,6 @@ public class EventRepository(ApplicationDbContext context)
 
     public async Task<Event> UpdateAsync(Event entity, CancellationToken cancellationToken)
     {
-        context.Events.Update(entity);
         await context.SaveChangesAsync(cancellationToken);
         return entity;
     }

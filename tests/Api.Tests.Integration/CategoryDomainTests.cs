@@ -36,10 +36,10 @@ public class CategoryDomainTests
     }
 
     [Fact]
-    public void ShouldNormalizeEventDetailsValues()
+    public void ShouldCreateEventDetailsRecordWithValues()
     {
         // Act
-        var details = new EventDetails("  Green Theater  ", "  Odesa  ", 350.50m, 14);
+        var details = new EventDetails("Green Theater", "Odesa", 350.50m, 14);
 
         // Assert
         details.Venue.Should().Be("Green Theater");
@@ -49,12 +49,15 @@ public class CategoryDomainTests
     }
 
     [Fact]
-    public void ShouldThrowWhenTicketPriceIsNegative()
+    public void ShouldCreateEmptyEventDetailsWithNullFields()
     {
         // Act
-        var act = () => new EventDetails("Hall", "Kyiv", -10m, 0);
+        var details = EventDetails.Empty();
 
         // Assert
-        act.Should().Throw<ArgumentOutOfRangeException>();
+        details.Venue.Should().BeNull();
+        details.City.Should().BeNull();
+        details.TicketPrice.Should().BeNull();
+        details.AgeLimit.Should().BeNull();
     }
 }

@@ -89,7 +89,7 @@ public class UpdateEventCommandHandler(
             return new EventCategoriesNotFoundException(entity.Id, missingIds);
         }
 
-        entity.UpdateDetails(request.Title, request.Description, request.Details);
+        entity.Update(request.Title, request.Description, request.Details ?? EventDetails.Empty());
 
         var requestedSet = requestedIds.ToHashSet();
 

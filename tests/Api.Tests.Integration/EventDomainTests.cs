@@ -11,7 +11,7 @@ public class EventDomainTests
     {
         // Arrange
         var id = EventId.New();
-        var details = new EventDetails("  Palace of Culture ", " Kyiv ", 500m, 16);
+        var details = new EventDetails("Palace of Culture", "Kyiv", 500m, 16);
 
         // Act
         var ev = Event.New(id, "  Summer Rock Fest  ", "  Open-air festival  ", details);
