@@ -164,7 +164,7 @@ public class EventsControllerTests(IntegrationTestWebFactory factory)
     [Fact]
     public async Task ShouldUpdateEventAndResyncCategories()
     {
-        // Arrange: замінюємо _secondaryCategory на _extraCategory
+        // Arrange
         var request = new UpdateEventDto(
             _mainEvent.Id.Value,
             "Kyiv Summer Fest Updated",
@@ -192,7 +192,7 @@ public class EventsControllerTests(IntegrationTestWebFactory factory)
     [Fact]
     public async Task ShouldDeleteEventAndCascadeLinksAndImages()
     {
-        // Arrange: додаємо зображення перед видаленням
+        // Arrange
         await Context.EventImages.AddAsync(EventImage.New(EventImageId.New(), "poster.png", _mainEvent.Id));
         await SaveChangesAsync();
 
@@ -285,6 +285,36 @@ public class EventsControllerTests(IntegrationTestWebFactory factory)
     }
 
     [Fact]
+    public async Task ShouldRequireReasonWhenCancellingEvent()
+    {
+        // Arrange
+        var requestWithoutReason = new ChangeEventStatusDto(EventStatus.Cancelled, null);
+
+        // Act
+        var response = await Client.PatchAsJsonAsync($"events/{_mainEvent.Id.Value}/status", requestWithoutReason);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task ShouldForbidRevertingCancelledEventToDraft()
+    {
+        // Arrange
+        await Client.PatchAsJsonAsync(
+            $"events/{_mainEvent.Id.Value}/status",
+            new ChangeEventStatusDto(EventStatus.Cancelled, "Venue closed for renovation"));
+
+        // Act
+        var revertResponse = await Client.PatchAsJsonAsync(
+            $"events/{_mainEvent.Id.Value}/status",
+            new ChangeEventStatusDto(EventStatus.Draft, "Try to reopen"));
+
+        // Assert
+        revertResponse.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task ShouldReturnNotFoundWhenChangingStatusOfUnknownEvent()
     {
         // Arrange
@@ -296,6 +326,7 @@ public class EventsControllerTests(IntegrationTestWebFactory factory)
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
+
     [Fact]
     public async Task ShouldFilterEventsBySearchTerm()
     {
@@ -356,7 +387,7 @@ public class EventsControllerTests(IntegrationTestWebFactory factory)
     [Fact]
     public async Task ShouldFilterEventsByStatus()
     {
-        // Arrange: 
+        // Arrange
         await Client.PatchAsJsonAsync(
             $"events/{_mainEvent.Id.Value}/status",
             new ChangeEventStatusDto(EventStatus.Published, "Go live"));
