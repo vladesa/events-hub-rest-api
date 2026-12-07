@@ -13,12 +13,14 @@ namespace Api.Controllers;
 
 [ApiController]
 [Route("events")]
+[Produces("application/json")]
 public class EventsController(
     ISender sender,
     IEventQueries eventQueries,
     IEventRepository eventRepository) : ControllerBase
 {
     [HttpGet]
+    [ProducesResponseType(typeof(IReadOnlyList<EventDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<EventDto>>> GetAll(
         [FromQuery] string? search,
         [FromQuery] Guid? categoryId,
@@ -37,6 +39,9 @@ public class EventsController(
     }
 
     [HttpGet("{id:guid}")]
+    [ProducesResponseType(typeof(EventDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<EventDto>> GetById(
         [FromRoute] Guid id,
         CancellationToken cancellationToken)
@@ -55,6 +60,10 @@ public class EventsController(
     }
 
     [HttpPost]
+    [ProducesResponseType(typeof(EventDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<EventDto>> Create(
         [FromBody] CreateEventDto request,
         CancellationToken cancellationToken)
@@ -75,6 +84,10 @@ public class EventsController(
     }
 
     [HttpPut]
+    [ProducesResponseType(typeof(EventDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<EventDto>> Update(
         [FromBody] UpdateEventDto request,
         CancellationToken cancellationToken)
@@ -96,6 +109,9 @@ public class EventsController(
     }
 
     [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult> Delete(
         [FromRoute] Guid id,
         CancellationToken cancellationToken)
@@ -115,6 +131,9 @@ public class EventsController(
     }
 
     [HttpPost("{id:guid}/images")]
+    [ProducesResponseType(typeof(EventImageDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<EventImageDto>> UploadImage(
         [FromRoute] Guid id,
         IFormFile file,
@@ -151,6 +170,9 @@ public class EventsController(
     }
 
     [HttpPatch("{id:guid}/status")]
+    [ProducesResponseType(typeof(EventDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<EventDto>> ChangeStatus(
         [FromRoute] Guid id,
         [FromBody] ChangeEventStatusDto request,
@@ -177,6 +199,9 @@ public class EventsController(
     }
 
     [HttpGet("{id:guid}/status-history")]
+    [ProducesResponseType(typeof(IReadOnlyList<EventStatusHistoryDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IReadOnlyList<EventStatusHistoryDto>>> GetStatusHistory(
         [FromRoute] Guid id,
         CancellationToken cancellationToken)
